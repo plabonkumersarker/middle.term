@@ -1,0 +1,938 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Middle-Term Factorization Helper</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Caveat:wght@400;600;700&family=Space+Mono:wght@400;700&family=Crimson+Pro:ital,wght@0,300;0,600;1,300&display=swap');
+
+  :root {
+    --bg-deep:     #0d0f1a;
+    --bg-panel:    #13172a;
+    --bg-card:     #1a1f38;
+    --bg-glass:    rgba(255,255,255,0.04);
+    --border:      rgba(255,255,255,0.08);
+    --chalk:       #f0ead6;
+    --chalk-dim:   rgba(240,234,214,0.55);
+    --gold:        #f5c842;
+    --gold-glow:   rgba(245,200,66,0.25);
+    --teal:        #3de0c8;
+    --teal-glow:   rgba(61,224,200,0.2);
+    --coral:       #ff6b6b;
+    --coral-glow:  rgba(255,107,107,0.2);
+    --prime-color: #a78bfa;
+    --prime-glow:  rgba(167,139,250,0.25);
+    --success:     #4ade80;
+    --fail:        #f87171;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--bg-deep);
+    color: var(--chalk);
+    font-family: 'Space Mono', monospace;
+    min-height: 100vh;
+    overflow-x: hidden;
+    position: relative;
+  }
+
+  /* ── STARFIELD BACKGROUND ── */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      radial-gradient(1px 1px at 10% 15%, rgba(255,255,255,0.6) 0%, transparent 100%),
+      radial-gradient(1px 1px at 25% 60%, rgba(255,255,255,0.4) 0%, transparent 100%),
+      radial-gradient(1px 1px at 40% 30%, rgba(255,255,255,0.5) 0%, transparent 100%),
+      radial-gradient(1px 1px at 55% 80%, rgba(255,255,255,0.3) 0%, transparent 100%),
+      radial-gradient(1px 1px at 70% 20%, rgba(255,255,255,0.6) 0%, transparent 100%),
+      radial-gradient(1px 1px at 85% 55%, rgba(255,255,255,0.4) 0%, transparent 100%),
+      radial-gradient(1px 1px at 92% 10%, rgba(255,255,255,0.5) 0%, transparent 100%),
+      radial-gradient(1px 1px at 5%  90%, rgba(255,255,255,0.3) 0%, transparent 100%),
+      radial-gradient(2px 2px at 33% 45%, rgba(245,200,66,0.5) 0%, transparent 100%),
+      radial-gradient(2px 2px at 78% 70%, rgba(61,224,200,0.4) 0%, transparent 100%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* floating orb glows */
+  body::after {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background:
+      radial-gradient(ellipse 600px 400px at 10% 0%, rgba(167,139,250,0.08) 0%, transparent 70%),
+      radial-gradient(ellipse 500px 500px at 90% 100%, rgba(61,224,200,0.06) 0%, transparent 70%),
+      radial-gradient(ellipse 400px 300px at 50% 50%, rgba(245,200,66,0.04) 0%, transparent 70%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* ── LAYOUT WRAPPER ── */
+  .wrapper {
+    position: relative;
+    z-index: 1;
+    max-width: 780px;
+    margin: 0 auto;
+    padding: 48px 24px 80px;
+  }
+
+  /* ── HEADER ── */
+  header {
+    text-align: center;
+    margin-bottom: 48px;
+  }
+
+  .header-badge {
+    display: inline-block;
+    font-family: 'Space Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.25em;
+    text-transform: uppercase;
+    color: var(--teal);
+    border: 1px solid var(--teal);
+    border-radius: 20px;
+    padding: 4px 16px;
+    margin-bottom: 20px;
+    opacity: 0;
+    animation: fadeUp 0.6s 0.1s ease forwards;
+  }
+
+  h1 {
+    font-family: 'Crimson Pro', serif;
+    font-size: clamp(2.2rem, 6vw, 3.4rem);
+    font-weight: 300;
+    font-style: italic;
+    color: var(--chalk);
+    line-height: 1.15;
+    letter-spacing: -0.01em;
+    opacity: 0;
+    animation: fadeUp 0.7s 0.2s ease forwards;
+  }
+
+  h1 span {
+    font-weight: 600;
+    font-style: normal;
+    color: var(--gold);
+    text-shadow: 0 0 30px var(--gold-glow);
+  }
+
+  .subtitle {
+    margin-top: 12px;
+    font-size: 12px;
+    color: var(--chalk-dim);
+    letter-spacing: 0.05em;
+    opacity: 0;
+    animation: fadeUp 0.7s 0.35s ease forwards;
+  }
+
+  /* ── INPUT CARD ── */
+  .card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 36px 32px;
+    margin-bottom: 32px;
+    position: relative;
+    overflow: hidden;
+    opacity: 0;
+    animation: fadeUp 0.7s 0.45s ease forwards;
+  }
+
+  .card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: linear-gradient(90deg, transparent, var(--gold), var(--teal), transparent);
+    opacity: 0.7;
+  }
+
+  .inputs-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+    margin-bottom: 28px;
+  }
+
+  @media (max-width: 500px) {
+    .inputs-row { grid-template-columns: 1fr; }
+    .card { padding: 24px 18px; }
+  }
+
+  .field {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  label {
+    font-size: 10px;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--chalk-dim);
+  }
+
+  input[type=number] {
+    background: var(--bg-glass);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px 16px;
+    font-family: 'Space Mono', monospace;
+    font-size: 1.3rem;
+    color: var(--chalk);
+    outline: none;
+    transition: border-color 0.25s, box-shadow 0.25s, background 0.25s;
+    -moz-appearance: textfield;
+    width: 100%;
+  }
+  input[type=number]::-webkit-inner-spin-button,
+  input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; }
+  input[type=number]:focus {
+    border-color: var(--gold);
+    box-shadow: 0 0 0 3px var(--gold-glow), inset 0 1px 0 rgba(255,255,255,0.05);
+    background: rgba(245,200,66,0.04);
+  }
+
+  .hint {
+    font-size: 10px;
+    color: rgba(240,234,214,0.3);
+    margin-top: 2px;
+  }
+
+  /* ── BUTTON ── */
+  .btn-calc {
+    width: 100%;
+    padding: 16px;
+    border: none;
+    border-radius: 12px;
+    font-family: 'Space Mono', monospace;
+    font-size: 13px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    font-weight: 700;
+    cursor: pointer;
+    position: relative;
+    overflow: hidden;
+    background: linear-gradient(135deg, #f5c842 0%, #f5a623 50%, #e8960d 100%);
+    color: #0d0f1a;
+    transition: transform 0.18s, box-shadow 0.18s;
+    box-shadow: 0 4px 20px rgba(245,200,66,0.35), 0 1px 0 rgba(255,255,255,0.2) inset;
+  }
+  .btn-calc::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(135deg, rgba(255,255,255,0.3) 0%, transparent 50%);
+    opacity: 0;
+    transition: opacity 0.2s;
+  }
+  .btn-calc:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 30px rgba(245,200,66,0.5), 0 1px 0 rgba(255,255,255,0.2) inset;
+  }
+  .btn-calc:hover::after { opacity: 1; }
+  .btn-calc:active { transform: translateY(0); }
+
+  /* ── RESULTS AREA ── */
+  #results { display: none; }
+  #results.visible { display: block; }
+
+  .section-label {
+    font-size: 10px;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    color: var(--teal);
+    margin-bottom: 16px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .section-label::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: linear-gradient(90deg, var(--teal), transparent);
+    opacity: 0.35;
+  }
+
+  /* ── CHALKBOARD ── */
+  .chalkboard {
+    background: #1a2a1a;
+    border: 2px solid #2e4a2e;
+    border-radius: 16px;
+    padding: 36px 40px;
+    margin-bottom: 28px;
+    position: relative;
+    overflow: hidden;
+    box-shadow:
+      inset 0 0 60px rgba(0,0,0,0.5),
+      inset 0 0 20px rgba(0,80,0,0.1),
+      0 0 40px rgba(0,0,0,0.4);
+  }
+
+  /* chalk texture overlay */
+  .chalkboard::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background-image:
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='200' height='200' filter='url(%23n)' opacity='0.035'/%3E%3C/svg%3E");
+    pointer-events: none;
+    opacity: 0.6;
+  }
+
+  .chalkboard-title {
+    font-family: 'Caveat', cursive;
+    font-size: 1rem;
+    color: rgba(240,234,214,0.4);
+    margin-bottom: 24px;
+    letter-spacing: 0.05em;
+  }
+
+  /* ── LADDER ── */
+  .ladder {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+    font-family: 'Caveat', cursive;
+    font-size: 1.65rem;
+    font-weight: 600;
+  }
+
+  .ladder-step {
+    display: flex;
+    align-items: flex-end;
+    opacity: 0;
+    transform: translateX(-12px);
+    animation: stepIn 0.4s ease forwards;
+  }
+
+  @keyframes stepIn {
+    to { opacity: 1; transform: translateX(0); }
+  }
+
+  .prime-divisor {
+    width: 60px;
+    text-align: right;
+    padding-right: 10px;
+    color: var(--prime-color);
+    text-shadow: 0 0 12px var(--prime-glow);
+    line-height: 1.4;
+    flex-shrink: 0;
+    transition: text-shadow 0.2s;
+  }
+  .prime-divisor:hover {
+    text-shadow: 0 0 20px var(--prime-glow), 0 0 40px var(--prime-glow);
+  }
+
+  .vert-line {
+    width: 2px;
+    background: rgba(240,234,214,0.5);
+    flex-shrink: 0;
+    position: relative;
+  }
+
+  /* The horiz line sits UNDER the dividend of this step */
+  .dividend-block {
+    display: flex;
+    flex-direction: column;
+    padding-left: 14px;
+  }
+
+  .dividend-num {
+    color: var(--chalk);
+    text-shadow: 0 0 8px rgba(240,234,214,0.3);
+    line-height: 1.3;
+    padding-bottom: 2px;
+  }
+
+  .horiz-line {
+    height: 2px;
+    background: rgba(240,234,214,0.45);
+    border-radius: 1px;
+    width: 100%;
+    min-width: 70px;
+  }
+
+  /* Last row — just the final prime, no h-line */
+  .ladder-final {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-top: 6px;
+    opacity: 0;
+    animation: stepIn 0.4s ease forwards;
+  }
+
+  .final-indent {
+    width: 60px;
+    flex-shrink: 0;
+  }
+
+  .final-num {
+    font-family: 'Caveat', cursive;
+    font-size: 1.65rem;
+    font-weight: 700;
+    color: var(--gold);
+    text-shadow: 0 0 15px var(--gold-glow);
+    padding-left: 14px;
+  }
+
+  .final-label {
+    font-family: 'Space Mono', monospace;
+    font-size: 9px;
+    color: var(--gold);
+    opacity: 0.6;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    padding-left: 6px;
+  }
+
+  /* ── PRIME FACTORS CHIPS ── */
+  .factors-display {
+    margin-top: 28px;
+    padding-top: 20px;
+    border-top: 1px solid rgba(255,255,255,0.08);
+  }
+
+  .factors-title {
+    font-size: 10px;
+    color: rgba(240,234,214,0.35);
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    margin-bottom: 12px;
+    font-family: 'Space Mono', monospace;
+  }
+
+  .factors-eq {
+    font-family: 'Caveat', cursive;
+    font-size: 1.4rem;
+    color: var(--chalk-dim);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    line-height: 1;
+  }
+
+  .chip {
+    background: var(--prime-glow);
+    border: 1px solid rgba(167,139,250,0.4);
+    border-radius: 6px;
+    padding: 2px 10px;
+    color: var(--prime-color);
+    font-weight: 700;
+    font-size: 1.25rem;
+    transition: transform 0.15s, box-shadow 0.15s;
+    cursor: default;
+  }
+  .chip:hover {
+    transform: translateY(-2px) scale(1.05);
+    box-shadow: 0 4px 16px var(--prime-glow);
+  }
+
+  .op-sym {
+    color: rgba(240,234,214,0.3);
+    font-size: 1.1rem;
+    padding: 0 2px;
+  }
+
+  /* ── RESULT CARD ── */
+  .result-card {
+    border-radius: 16px;
+    padding: 28px 30px;
+    position: relative;
+    overflow: hidden;
+    margin-bottom: 24px;
+    opacity: 0;
+    animation: fadeUp 0.5s ease forwards;
+  }
+
+  .result-card.success {
+    background: linear-gradient(135deg, rgba(74,222,128,0.07) 0%, rgba(61,224,200,0.05) 100%);
+    border: 1px solid rgba(74,222,128,0.25);
+  }
+  .result-card.failure {
+    background: linear-gradient(135deg, rgba(248,113,113,0.07) 0%, rgba(255,107,107,0.04) 100%);
+    border: 1px solid rgba(248,113,113,0.25);
+  }
+
+  .result-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+  }
+  .result-card.success::before {
+    background: linear-gradient(90deg, transparent, var(--success), var(--teal), transparent);
+  }
+  .result-card.failure::before {
+    background: linear-gradient(90deg, transparent, var(--fail), var(--coral), transparent);
+  }
+
+  .result-icon {
+    font-size: 2rem;
+    margin-bottom: 12px;
+    display: block;
+  }
+
+  .result-headline {
+    font-family: 'Crimson Pro', serif;
+    font-size: 1.5rem;
+    font-weight: 600;
+    margin-bottom: 16px;
+  }
+  .result-card.success .result-headline { color: var(--success); }
+  .result-card.failure .result-headline { color: var(--fail); }
+
+  /* Equation breakdown */
+  .eq-breakdown {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: center;
+    font-family: 'Caveat', cursive;
+    font-size: 1.55rem;
+  }
+
+  .eq-box {
+    background: rgba(255,255,255,0.04);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 8px 18px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .eq-num {
+    font-size: 1.8rem;
+    font-weight: 700;
+    color: var(--gold);
+    text-shadow: 0 0 20px var(--gold-glow);
+  }
+
+  .eq-label {
+    font-family: 'Space Mono', monospace;
+    font-size: 10px;
+    color: var(--chalk-dim);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    line-height: 1.2;
+  }
+
+  .eq-oper {
+    font-family: 'Crimson Pro', serif;
+    font-size: 1.8rem;
+    color: rgba(240,234,214,0.4);
+    font-weight: 300;
+  }
+
+  .eq-result {
+    font-size: 1.8rem;
+    font-weight: 700;
+    color: var(--teal);
+    text-shadow: 0 0 20px var(--teal-glow);
+  }
+
+  .verify-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 14px;
+  }
+
+  .verify-pill {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: rgba(255,255,255,0.04);
+    border: 1px solid var(--border);
+    border-radius: 30px;
+    padding: 6px 16px;
+    font-family: 'Caveat', cursive;
+    font-size: 1.15rem;
+    color: var(--chalk-dim);
+  }
+
+  .verify-check {
+    color: var(--success);
+    font-size: 0.9rem;
+    font-family: 'Space Mono', monospace;
+  }
+
+  /* ── ERROR MSG ── */
+  .error-msg {
+    background: rgba(248,113,113,0.08);
+    border: 1px solid rgba(248,113,113,0.25);
+    border-radius: 12px;
+    padding: 16px 20px;
+    color: var(--fail);
+    font-size: 13px;
+    margin-bottom: 20px;
+    display: none;
+  }
+  .error-msg.show { display: block; }
+
+  /* ── ANIMATIONS ── */
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(14px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50%       { opacity: 0.5; }
+  }
+
+  /* ── SCROLL REVEAL ── */
+  .reveal {
+    opacity: 0;
+    transform: translateY(20px);
+    transition: opacity 0.5s, transform 0.5s;
+  }
+  .reveal.in-view {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  /* ── TOOLTIP helper ── */
+  [data-tip] { position: relative; cursor: help; }
+  [data-tip]::after {
+    content: attr(data-tip);
+    position: absolute;
+    bottom: calc(100% + 8px);
+    left: 50%;
+    transform: translateX(-50%);
+    background: #1a1f38;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 5px 10px;
+    font-size: 10px;
+    font-family: 'Space Mono', monospace;
+    color: var(--chalk-dim);
+    white-space: nowrap;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s;
+    z-index: 10;
+  }
+  [data-tip]:hover::after { opacity: 1; }
+
+  /* ── FOOTER ── */
+  footer {
+    text-align: center;
+    margin-top: 56px;
+    font-size: 11px;
+    color: rgba(240,234,214,0.2);
+    letter-spacing: 0.06em;
+  }
+</style>
+</head>
+<body>
+
+<div class="wrapper">
+
+  <!-- HEADER -->
+  <header>
+    <div class="header-badge">algebra · number theory</div>
+    <h1>Middle-Term<br><span>Factorization Helper</span></h1>
+    <p class="subtitle">Prime ladder decomposition &amp; factor pair solver</p>
+  </header>
+
+  <!-- INPUT CARD -->
+  <div class="card">
+    <div class="inputs-row">
+      <div class="field">
+        <label for="rootNum">Root Number</label>
+        <input type="number" id="rootNum" placeholder="e.g. 9500" min="1" />
+        <p class="hint">The product a × b</p>
+      </div>
+      <div class="field">
+        <label for="diffNum">Difference / Sum</label>
+        <input type="number" id="diffNum" placeholder="e.g. 5" min="0" />
+        <p class="hint">|a − b| or a + b</p>
+      </div>
+    </div>
+    <div class="error-msg" id="errorMsg"></div>
+    <button class="btn-calc" id="calcBtn" onclick="calculate()">
+      ✦ &nbsp;Calculate Factorization
+    </button>
+  </div>
+
+  <!-- RESULTS -->
+  <div id="results">
+
+    <div class="section-label">Prime Ladder</div>
+
+    <!-- CHALKBOARD -->
+    <div class="chalkboard">
+      <div class="chalkboard-title">Short Division — Ladder Method</div>
+      <div class="ladder" id="ladder"></div>
+      <div class="factors-display" id="factorsDisplay"></div>
+    </div>
+
+    <div class="section-label">Factor Pair Result</div>
+    <div id="resultCard"></div>
+
+  </div>
+
+</div>
+
+<footer>built with vanilla js · no libraries · math ♡</footer>
+
+<script>
+  /* ─── PRIME FACTORIZATION ─── */
+  function primeFactorize(n) {
+    const steps = [];   // { prime, dividend, quotient }
+    let num = n;
+    for (let p = 2; p * p <= num; p++) {
+      while (num % p === 0) {
+        steps.push({ prime: p, dividend: num, quotient: num / p });
+        num = num / p;
+      }
+    }
+    if (num > 1) {
+      steps.push({ prime: num, dividend: num, quotient: 1 });
+    }
+    return steps;
+  }
+
+  /* ─── ALL FACTOR PAIRS ─── */
+  function getFactorPairs(n) {
+    const pairs = [];
+    for (let i = 1; i * i <= n; i++) {
+      if (n % i === 0) pairs.push([i, n / i]);
+    }
+    return pairs;
+  }
+
+  /* ─── FIND MATCHING PAIR ─── */
+  function findPair(n, target) {
+    const pairs = getFactorPairs(n);
+    // Try difference
+    for (const [a, b] of pairs) {
+      if (Math.abs(a - b) === target) return { a, b, mode: 'difference' };
+    }
+    // Try sum
+    for (const [a, b] of pairs) {
+      if (a + b === target) return { a, b, mode: 'sum' };
+    }
+    return null;
+  }
+
+  /* ─── VALIDATE ─── */
+  function showError(msg) {
+    const el = document.getElementById('errorMsg');
+    el.textContent = msg;
+    el.classList.add('show');
+  }
+  function clearError() {
+    const el = document.getElementById('errorMsg');
+    el.textContent = '';
+    el.classList.remove('show');
+  }
+
+  /* ─── RENDER LADDER ─── */
+  function renderLadder(steps) {
+    const ladder = document.getElementById('ladder');
+    ladder.innerHTML = '';
+    const primes = [];
+
+    steps.forEach((step, i) => {
+      primes.push(step.prime);
+
+      // Create step row (shows divisor | dividend + h-line)
+      const row = document.createElement('div');
+      row.className = 'ladder-step';
+      row.style.animationDelay = `${i * 0.12}s`;
+
+      row.innerHTML = `
+        <div class="prime-divisor" data-tip="prime divisor">${step.prime}</div>
+        <div class="vert-line" style="height:${i === 0 ? '2.5rem' : '2.5rem'}"></div>
+        <div class="dividend-block">
+          <div class="dividend-num">${step.dividend.toLocaleString()}</div>
+          <div class="horiz-line"></div>
+        </div>
+      `;
+      ladder.appendChild(row);
+
+      // Last step: show the final quotient
+      if (i === steps.length - 1) {
+        const finalRow = document.createElement('div');
+        finalRow.className = 'ladder-final';
+        finalRow.style.animationDelay = `${(i + 1) * 0.12}s`;
+        finalRow.innerHTML = `
+          <div class="final-indent"></div>
+          <div class="vert-line" style="height:2rem; visibility:hidden;"></div>
+          <div class="final-num" style="padding-left:14px">${step.quotient.toLocaleString()}</div>
+          <div class="final-label">← prime</div>
+        `;
+        ladder.appendChild(finalRow);
+      }
+    });
+
+    // Prime factors equation
+    const fd = document.getElementById('factorsDisplay');
+    fd.innerHTML = '';
+
+    const titleEl = document.createElement('div');
+    titleEl.className = 'factors-title';
+    titleEl.textContent = `${steps[0]?.dividend?.toLocaleString() ?? ''} = `;
+    fd.appendChild(titleEl);
+
+    const eq = document.createElement('div');
+    eq.className = 'factors-eq';
+
+    // Build grouped primes: e.g. [2,2,5,5,5,19] → 2²×5³×19
+    const grouped = {};
+    primes.forEach(p => { grouped[p] = (grouped[p] || 0) + 1; });
+    // also include last quotient if it wasn't captured as a prime step
+    if (steps.length > 0) {
+      const last = steps[steps.length - 1].quotient;
+      if (last > 1) grouped[last] = (grouped[last] || 0) + 1;
+    }
+
+    const entries = Object.entries(grouped);
+    entries.forEach(([prime, exp], idx) => {
+      const chip = document.createElement('span');
+      chip.className = 'chip';
+      chip.innerHTML = exp > 1
+        ? `${prime}<sup>${exp}</sup>`
+        : `${prime}`;
+      eq.appendChild(chip);
+      if (idx < entries.length - 1) {
+        const sym = document.createElement('span');
+        sym.className = 'op-sym';
+        sym.textContent = '×';
+        eq.appendChild(sym);
+      }
+    });
+
+    fd.appendChild(eq);
+  }
+
+  /* ─── RENDER RESULT ─── */
+  function renderResult(n, target, match) {
+    const rc = document.getElementById('resultCard');
+
+    if (!match) {
+      rc.innerHTML = `
+        <div class="result-card failure" style="animation-delay:0.15s">
+          <span class="result-icon">✕</span>
+          <div class="result-headline">No integer factor pair found</div>
+          <p style="font-size:13px; color:var(--chalk-dim); line-height:1.7;">
+            No pair (a, b) exists where <strong style="color:var(--chalk)">a × b = ${n.toLocaleString()}</strong>
+            and <strong style="color:var(--chalk)">|a − b| = ${target}</strong> or <strong style="color:var(--chalk)">a + b = ${target}</strong>
+            using integer factors.<br>
+            Try a different difference/sum value.
+          </p>
+        </div>`;
+      return;
+    }
+
+    const { a, b, mode } = match;
+    const bigA = Math.max(a, b);
+    const bigB = Math.min(a, b);
+    const modeLabel = mode === 'difference' ? 'difference' : 'sum';
+    const modeOp    = mode === 'difference' ? '−' : '+';
+    const modeVal   = mode === 'difference' ? bigA - bigB : bigA + bigB;
+
+    rc.innerHTML = `
+      <div class="result-card success" style="animation-delay:0.15s">
+        <span class="result-icon">✓</span>
+        <div class="result-headline">Factor Pair Found!</div>
+        <div class="eq-breakdown">
+          <div class="eq-box">
+            <div>
+              <div class="eq-num">${bigA.toLocaleString()}</div>
+              <div class="eq-label">factor A</div>
+            </div>
+          </div>
+          <span class="eq-oper">×</span>
+          <div class="eq-box">
+            <div>
+              <div class="eq-num">${bigB.toLocaleString()}</div>
+              <div class="eq-label">factor B</div>
+            </div>
+          </div>
+          <span class="eq-oper">=</span>
+          <span class="eq-result">${n.toLocaleString()}</span>
+        </div>
+        <div class="verify-row">
+          <div class="verify-pill">
+            <span class="verify-check">✓</span>
+            ${bigA.toLocaleString()} × ${bigB.toLocaleString()} = ${n.toLocaleString()}
+          </div>
+          <div class="verify-pill">
+            <span class="verify-check">✓</span>
+            ${bigA.toLocaleString()} ${modeOp} ${bigB.toLocaleString()} = ${modeVal} &nbsp;<em style="color:var(--gold);font-style:normal;">(${modeLabel})</em>
+          </div>
+        </div>
+      </div>`;
+  }
+
+  /* ─── MAIN CALCULATE ─── */
+  function calculate() {
+    clearError();
+
+    const rootVal = parseInt(document.getElementById('rootNum').value, 10);
+    const diffVal = parseInt(document.getElementById('diffNum').value, 10);
+
+    // Validate
+    if (isNaN(rootVal) || isNaN(diffVal)) {
+      showError('⚠ Please enter valid numbers in both fields.');
+      return;
+    }
+    if (rootVal <= 0) {
+      showError('⚠ Root Number must be a positive integer greater than 0.');
+      return;
+    }
+    if (diffVal < 0) {
+      showError('⚠ Difference/Sum Number cannot be negative.');
+      return;
+    }
+    if (!Number.isInteger(rootVal) || !Number.isInteger(diffVal)) {
+      showError('⚠ Please enter whole (integer) numbers only.');
+      return;
+    }
+    if (rootVal > 1e9) {
+      showError('⚠ Root Number is too large. Please use a number ≤ 1,000,000,000.');
+      return;
+    }
+
+    // Get prime steps
+    const steps = primeFactorize(rootVal);
+    if (steps.length === 0) {
+      showError('⚠ Unable to factorize this number. It may be 1 or invalid.');
+      return;
+    }
+
+    // Render
+    document.getElementById('results').style.display = 'block';
+    document.getElementById('results').classList.add('visible');
+
+    renderLadder(steps);
+
+    const match = findPair(rootVal, diffVal);
+    renderResult(rootVal, diffVal, match);
+
+    // Scroll to results
+    setTimeout(() => {
+      document.getElementById('results').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, 100);
+  }
+
+  /* ─── ENTER KEY ─── */
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Enter') calculate();
+  });
+</script>
+</body>
+</html>
